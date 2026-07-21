@@ -1,0 +1,11 @@
+# HTTPS with a locally-generated CA ("tls internal"). Camera capture in
+# browsers REQUIRES HTTPS — install Caddy's root CA on each kiosk device
+# (see docs/local-server-deployment.md § Trusting the certificate).
+#
+# Replace vms.local with your chosen hostname; point it at this server's IP
+# via your router's DNS or each device's hosts file.
+
+vms.local {
+    tls internal
+    reverse_proxy app:3000
+}
