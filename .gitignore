@@ -1,0 +1,16 @@
+node_modules
+.next
+.env
+.env.local
+.env.production.local
+
+/src/generated/prisma
+prisma/dev.db
+
+# OS files
+.DS_Store
+.vercel
+.env*
+
+# Full env config with real secrets — never commit
+sample.env

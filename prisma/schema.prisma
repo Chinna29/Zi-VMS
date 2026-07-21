@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum Role {
+  ADMIN
+  HR
+  VISITOR
+}
+
+enum MessageStatus {
+  SENT
+  READ
+  ARCHIVED
+}
+
+// ============================================
+// MODELS
+// ============================================
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(VISITOR)
+  name         String?  // display name (e.g. "Front Desk", "Admin")
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sentMessages     Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+}
+
+// In-app notifications / messages (overstay alerts land here).
+model Message {
+  id         String        @id @default(cuid())
+  senderId   String
+  sender     User          @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId String
+  receiver   User          @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  subject    String?
+  body       String
+  status     MessageStatus @default(SENT)
+  parentId   String?
+  parent     Message?      @relation("MessageThread", fields: [parentId], references: [id])
+  replies    Message[]     @relation("MessageThread")
+  createdAt  DateTime      @default(now())
+}
+
+// One row per register entry (visitor, or employee who forgot their ID card).
+model Visitor {
+  id            String    @id @default(cuid())
+  serialNo      Int       // daily sequence number, resets each day
+  visitDate     DateTime  @db.Date // calendar day of the visit (drives serial + filtering)
+  visitorType   String    @default("VISITOR") // VISITOR | EMPLOYEE
+  name          String
+  phone         String?
+  email         String?
+  address       String?
+  purpose       String
+  employeeCode   String?  // employee entries: staff number (free text in standalone VMS)
+  tempCardNumber String?  // legacy free-text card number (older entries)
+  idCardNo       Int?     // physical ID card number issued from the pool
+  whomToMeet     String?  // person/department the visitor came to meet (visitors only)
+  hasDevices    Boolean   @default(false)
+  devices       String?
+  inTime        DateTime  @default(now())
+  outTime       DateTime?
+  overstayAlertAt DateTime? // when the "didn't check out" alert was sent (dedup)
+  signatureData String?   // base64 data URL of captured signature
+  photoData     String?   // base64 data URL of webcam photo
+  govtIdPhotoData String? // base64 data URL of the visitor's govt ID (rear camera)
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([visitDate, serialNo])
+  @@index([visitDate])
+  @@index([inTime])
+}
+
+// Key-value store for admin-configurable settings (pools, logo, brand color…).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
