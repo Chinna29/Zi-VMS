@@ -63,8 +63,8 @@ The employee import upserts by `Emp_ID` — rerun it (after `docker compose up -
 with the updated Excel/CSV file) whenever staff join or change details.
 
 Seed logins (change both passwords right away in Settings → Security):
-- `admin@zivms.com` / `Password123!` — administrator
-- `frontdesk@zivms.com` / `Password123!` — kiosk (VISITOR role)
+- `admin@tsqa.vms` / `Password123!` — administrator
+- `frontdesk@tsqa.vms` / `Password123!` — kiosk (VISITOR role)
 
 ### 5. Trusting the certificate on kiosk devices
 

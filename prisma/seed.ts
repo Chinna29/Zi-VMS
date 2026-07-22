@@ -11,10 +11,10 @@ async function main() {
   const passwordHash = await bcrypt.hash("Password123!", 12);
 
   await prisma.user.upsert({
-    where: { email: "admin@zivms.com" },
+    where: { email: "admin@tsqa.vms" },
     update: {},
     create: {
-      email: "admin@zivms.com",
+      email: "admin@tsqa.vms",
       passwordHash,
       role: "ADMIN",
       name: "VMS Admin",
@@ -23,10 +23,10 @@ async function main() {
   });
 
   await prisma.user.upsert({
-    where: { email: "frontdesk@zivms.com" },
+    where: { email: "frontdesk@tsqa.vms" },
     update: {},
     create: {
-      email: "frontdesk@zivms.com",
+      email: "frontdesk@tsqa.vms",
       passwordHash,
       role: "VISITOR",
       name: "Front Desk",
@@ -34,7 +34,7 @@ async function main() {
     },
   });
 
-  console.log("Seeded: admin@zivms.com and frontdesk@zivms.com (Password123!)");
+  console.log("Seeded: admin@tsqa.vms and frontdesk@tsqa.vms (Password123!)");
 }
 
 main()

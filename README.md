@@ -10,7 +10,7 @@ pools, overstay alerts, 90-day retention purge, and PDF/Excel register export.
 npm install
 # configure .env (DATABASE_URL, DIRECT_URL, NEXTAUTH_SECRET, SMTP_*, CRON_SECRET)
 npx prisma db push
-npx tsx prisma/seed.ts   # admin@zivms.com / frontdesk@zivms.com (Password123!)
+npx tsx prisma/seed.ts   # admin@tsqa.vms / frontdesk@tsqa.vms (Password123!)
 npm run dev
 ```
 
