@@ -50,10 +50,39 @@ export default function NewVisitorPage() {
   // Physical ID card number assigned from the pool (Visitor ID / Temp ID set).
   const [idCardNo, setIdCardNo] = useState<number | null>(null);
 
-  // Employee-without-card fields (standalone VMS: free-text, no directory).
+  // Employee-without-card fields — the number must be verified against the
+  // employee directory; the name/designation are displayed, never typed.
   const [empCode, setEmpCode] = useState("");
-  const [empName, setEmpName] = useState("");
   const [empRemarks, setEmpRemarks] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [verifiedEmp, setVerifiedEmp] = useState<{
+    empId: string;
+    name: string;
+    designation: string | null;
+    department: string | null;
+  } | null>(null);
+
+  async function verifyEmployee() {
+    const empId = empCode.trim();
+    if (!empId) {
+      toast.error("Enter the employee number first");
+      return;
+    }
+    setVerifying(true);
+    try {
+      const res = await fetch(`/api/employees/lookup?empId=${encodeURIComponent(empId)}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Employee number not found");
+      }
+      setVerifiedEmp(await res.json());
+    } catch (err: any) {
+      setVerifiedEmp(null);
+      toast.error(err.message || "Verification failed");
+    } finally {
+      setVerifying(false);
+    }
+  }
 
   const {
     register,
@@ -86,7 +115,7 @@ export default function NewVisitorPage() {
   const idCardActive =
     entryType === "VISITOR"
       ? visitorName.trim().length > 0 && consentGiven
-      : empCode.trim().length > 0 && empName.trim().length > 0;
+      : verifiedEmp !== null;
 
   async function onSubmit(data: VisitorFormData) {
     let payload: Record<string, any>;
@@ -114,14 +143,14 @@ export default function NewVisitorPage() {
     }
 
     if (entryType === "EMPLOYEE") {
-      if (!empCode.trim() || !empName.trim()) {
-        toast.error("Employee number and name are required");
+      if (!verifiedEmp) {
+        toast.error("Verify the employee number first");
         return;
       }
       payload = {
         visitorType: "EMPLOYEE",
-        employeeCode: empCode.trim(),
-        name: empName.trim(),
+        employeeCode: verifiedEmp.empId,
+        name: verifiedEmp.name,
         purpose: empRemarks.trim(),
         photoData: photo,
         signatureData: signature,
@@ -292,8 +321,8 @@ export default function NewVisitorPage() {
               )}
 
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="address">Address</Label>
-                <Textarea id="address" rows={2} placeholder="Visitor address" {...register("address")} />
+                <Label htmlFor="address">Address/Company</Label>
+                <Textarea id="address" rows={2} placeholder="Visitor address or company" {...register("address")} />
               </div>
             </CardContent>
           </Card>
@@ -306,22 +335,61 @@ export default function NewVisitorPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="empCode">Employee Number *</Label>
-                  <Input
-                    id="empCode"
-                    placeholder="e.g. ZI0001"
-                    value={empCode}
-                    onChange={(e) => setEmpCode(e.target.value)}
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      id="empCode"
+                      placeholder="e.g. 10001"
+                      autoComplete="off"
+                      value={empCode}
+                      onChange={(e) => {
+                        setEmpCode(e.target.value);
+                        setVerifiedEmp(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          verifyEmployee();
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={verifyEmployee}
+                      disabled={verifying || !empCode.trim()}
+                    >
+                      {verifying ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        "Verify"
+                      )}
+                    </Button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="empName">Employee Name *</Label>
-                  <Input
-                    id="empName"
-                    placeholder="Full name"
-                    value={empName}
-                    onChange={(e) => setEmpName(e.target.value)}
-                  />
+                  <Label>Employee</Label>
+                  {verifiedEmp ? (
+                    <div className="flex items-center gap-2 rounded-md border border-green-600/40 bg-green-500/10 px-3 py-2">
+                      <CheckCircle2 className="size-4 shrink-0 text-green-600" />
+                      <div className="text-sm">
+                        <span className="font-medium">{verifiedEmp.name}</span>
+                        {(verifiedEmp.designation || verifiedEmp.department) && (
+                          <span className="text-muted-foreground">
+                            {" — "}
+                            {[verifiedEmp.designation, verifiedEmp.department]
+                              .filter(Boolean)
+                              .join(", ")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
+                      <AlertCircle className="size-4 shrink-0" />
+                      Verify the employee number to display the name
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2">

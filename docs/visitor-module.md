@@ -66,10 +66,13 @@ with PDF/Excel export. This document covers the module end to end and doubles as
 7. Submit → per-day serial number assigned; success toast shows the serial and card number.
 
 ### 3.2 Employee (forgot ID card) check-in
-Same page, **Employees** toggle. Employee number is verified live against the employee
-directory (`/api/employees/lookup`); a **Temp ID card** is auto-assigned from the separate
-Temp ID pool. Photo + signature mandatory; no govt ID, no consent popup (internal staff).
-Recorded in the register only — never affects attendance.
+Same page, **Employees** toggle. The employee enters their number and clicks **Verify**
+(`/api/employees/lookup`); on a match the name + designation are displayed read-only —
+there is no name field and the kiosk never sees the full employee list. Unverified numbers
+cannot proceed. A **Temp ID card** is auto-assigned from the separate Temp ID pool once
+verified. Photo + signature mandatory; no govt ID, no consent popup (internal staff).
+Recorded in the register only — never affects attendance. "Whom to meet" on the visitor
+form is deliberately free text — the directory is never listed to visitors.
 
 ### 3.3 Checkout
 From the register (quick **Out** button or the detail dialog). If the entry holds a card,
@@ -165,8 +168,11 @@ The visitor "day" is anchored to `APP_TIMEZONE` (default `Asia/Kolkata`);
 - `User` — auth + roles (`ADMIN`/`HR`/`VISITOR`); kiosk accounts are plain users with role `VISITOR`.
 - `AppSetting` — key-value store for all §6 settings.
 - `Message` — in-app overstay notifications (notification bell).
-- `Employee` — **only** for the employee-forgot-card lookup. ⚠️ Standalone build needs a
-  decision: import a minimal employee list, accept free-text codes, or drop the tab.
+- `Employee` — directory backing employee-number verification (empId, name, full name,
+  designation, department, gender, line manager). Imported from Excel/CSV:
+  `npx tsx scripts/import-employees.ts Userlis-Final.xlsx` (upserts by `Emp_ID`; rerun
+  whenever the list changes). Employee entries require a successful verification —
+  numbers not in the directory cannot check in.
 
 ---
 
@@ -185,7 +191,7 @@ All endpoints require a session unless noted. "VMS roles" = ADMIN, HR, VISITOR.
 | `/api/company-logo` | GET | Any session | Logo image for the watermark (404 if unset) |
 | `/api/settings/organization` | GET/PUT | ADMIN | Pools, logo, brand color, employee-ID format |
 | `/api/settings/visitor-alerts` | GET/PUT | ADMIN | Overstay alert email list |
-| `/api/employees/lookup` | GET | session | Employee-number verification for temp-ID entries |
+| `/api/employees/lookup` | GET | VMS roles | Verify one employee number (`?empId=`) → name, designation, department |
 
 ---
 
@@ -205,7 +211,9 @@ All endpoints require a session unless noted. "VMS roles" = ADMIN, HR, VISITOR.
 - `visitor-logins/route.ts`, `visitor-logins/[id]/route.ts`
 - `company-logo/route.ts`
 - `settings/organization/route.ts`, `settings/visitor-alerts/route.ts`
-- *(shared)* `employees/lookup` (temp-ID verification), `settings/password` (non-kiosk password change)
+- `employees/lookup/route.ts` (employee-number verification; fed by
+  `scripts/import-employees.ts`)
+- *(shared)* `settings/password` (non-kiosk password change)
 
 **Components** — `src/components/visitors/`
 - `webcam-capture.tsx` (front/rear camera), `signature-pad.tsx`, `id-card-assigner.tsx`,
@@ -252,6 +260,7 @@ Deployment notes:
    scheduled cleanup is **not implemented yet**. Must ship before/with the standalone VMS.
 2. **Cron on production only** — until the deployment's production branch carries
    `vercel.json`, only the session-fallback trigger fires overstay alerts.
-3. **Employee lookup in standalone build** — needs the §7 decision.
+3. ~~**Employee lookup in standalone build**~~ — resolved: employee directory imported
+   from CSV (`scripts/import-employees.ts`) with auto-fill on the check-in form.
 4. **Consent is UI-gating only** — no consent timestamp is stored per entry; add a column
    if compliance requires an audit trail.

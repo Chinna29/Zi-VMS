@@ -7,6 +7,8 @@
 # 1. cp .env.production.example .env   → fill in the values
 # 2. docker compose up -d --build
 # 3. docker compose exec app npx tsx prisma/seed.ts   (first run only)
+# 4. docker compose exec app npx tsx scripts/import-employees.ts Userlis-Final.xlsx
+#    (employee directory — rerun whenever the list changes; upserts by Emp_ID)
 
 services:
   db:

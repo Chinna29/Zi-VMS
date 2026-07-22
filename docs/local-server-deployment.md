@@ -56,7 +56,11 @@ If you use a different name, change it in `Caddyfile` and in `VMS_URL`.
 ```bash
 docker compose up -d --build      # first run takes a few minutes
 docker compose exec app npx tsx prisma/seed.ts   # creates the two logins
+docker compose exec app npx tsx scripts/import-employees.ts Userlis-Final.xlsx   # employee directory
 ```
+
+The employee import upserts by `Emp_ID` — rerun it (after `docker compose up -d --build`
+with the updated Excel/CSV file) whenever staff join or change details.
 
 Seed logins (change both passwords right away in Settings → Security):
 - `admin@zivms.com` / `Password123!` — administrator

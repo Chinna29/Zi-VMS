@@ -90,6 +90,24 @@ model Visitor {
   @@index([inTime])
 }
 
+// Employee directory (imported from CSV) — drives auto-fill on employee
+// entries and "whom to meet" suggestions. Not a login account.
+model Employee {
+  id          String   @id @default(cuid())
+  empId       String   @unique // staff number, e.g. "10166"
+  name        String   // display name shown on forms
+  fullName    String?
+  designation String?
+  department  String?
+  gender      String?
+  lineManager String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([name])
+}
+
 // Key-value store for admin-configurable settings (pools, logo, brand color…).
 model AppSetting {
   key       String   @id

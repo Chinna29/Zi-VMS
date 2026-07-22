@@ -89,7 +89,7 @@ export function IdCardAssigner({ type, active, value, onChange }: IdCardAssigner
     return (
       <div className="flex h-10 items-center rounded-md border border-dashed px-3">
         <p className="text-xs text-muted-foreground">
-          Assigned once the {type === "EMPLOYEE" ? "employee number and name are entered" : "name is entered"}
+          Assigned once the {type === "EMPLOYEE" ? "employee number is verified" : "name is entered"}
         </p>
       </div>
     );
