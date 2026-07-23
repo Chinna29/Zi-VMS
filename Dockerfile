@@ -5,7 +5,15 @@ WORKDIR /app
 # OpenSSL is required by Prisma's query engine.
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 
-COPY package.json package-lock.json ./
+# Build-time placeholder — prisma.config.ts requires DATABASE_URL for every
+# prisma CLI call (including generate); the real URL comes from docker-compose
+# at runtime and overrides this.
+ENV DATABASE_URL="postgresql://build:build@localhost:5432/build" \
+    DIRECT_URL="postgresql://build:build@localhost:5432/build"
+
+# The prisma schema must be present before npm ci: postinstall runs prisma generate.
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
 RUN npm ci
 
 COPY . .
