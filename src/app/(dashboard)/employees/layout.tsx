@@ -15,6 +15,11 @@ export default function EmployeesLayout({ children }: { children: React.ReactNod
 
     function onPointerDown(e: PointerEvent) {
       if ((e.target as Element | null)?.closest?.("[data-focus-toggle]")) return;
+      // Don't re-request full screen around text fields — the transition
+      // dismisses the on-screen keyboard on Android tablets.
+      const isEditable = (el: Element | null) =>
+        !!el && !!el.closest?.("input, textarea, select, [contenteditable]");
+      if (isEditable(e.target as Element | null) || isEditable(document.activeElement)) return;
       if (document.body.classList.contains("focus-mode") && !document.fullscreenElement) {
         document.documentElement.requestFullscreen?.().catch(() => {});
       }

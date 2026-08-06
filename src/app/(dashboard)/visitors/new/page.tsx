@@ -59,22 +59,22 @@ export default function NewVisitorPage() {
     formState: { errors },
   } = useForm<VisitorFormData>({ shouldUnregister: true });
 
-  // Data-storage consent: the moment a visitor starts entering their name,
-  // the policy popup appears — nothing proceeds until they accept.
+  // Data-storage consent: the policy popup opens as soon as the page does —
+  // nothing proceeds until the visitor accepts. (Opening it mid-typing used
+  // to interrupt the on-screen keyboard on kiosk tablets.)
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
   const visitorName = watch("name") || "";
 
   useEffect(() => {
-    if (visitorName.trim().length > 0 && !consentGiven && !consentOpen) {
-      setConsentOpen(true);
-    }
-  }, [visitorName, consentGiven, consentOpen]);
+    setConsentOpen(true);
+  }, []);
 
   function declineConsent() {
     setConsentOpen(false);
     setValue("name", "");
     toast.info("Check-in cancelled — consent is required to proceed");
+    router.push("/visitors");
   }
 
   // The visitor's card number appears once their name is entered and the

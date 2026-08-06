@@ -22,6 +22,12 @@ export default function VisitorsLayout({ children }: { children: React.ReactNode
     function onPointerDown(e: PointerEvent) {
       // The toggle button manages full screen itself — don't fight it.
       if ((e.target as Element | null)?.closest?.("[data-focus-toggle]")) return;
+      // Never re-request full screen when a text field is being tapped or is
+      // focused — on Android tablets the fullscreen transition dismisses the
+      // on-screen keyboard, making typing impossible.
+      const isEditable = (el: Element | null) =>
+        !!el && !!el.closest?.("input, textarea, select, [contenteditable]");
+      if (isEditable(e.target as Element | null) || isEditable(document.activeElement)) return;
       if (document.body.classList.contains("focus-mode") && !document.fullscreenElement) {
         document.documentElement.requestFullscreen?.().catch(() => {});
       }
