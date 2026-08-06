@@ -104,7 +104,8 @@ function LoginForm() {
         const role = (session?.user as any)?.role;
         const roleHome = homeForRole(role);
         const destination =
-          role === "VISITOR" || role === "ITSUPPORT" || callbackUrl === "/login" || callbackUrl === "/visitors"
+          role === "VISITOR" || role === "ITSUPPORT" || role === "SERVERROOM" ||
+          callbackUrl === "/login" || callbackUrl === "/visitors"
             ? roleHome
             : callbackUrl;
         router.push(destination);

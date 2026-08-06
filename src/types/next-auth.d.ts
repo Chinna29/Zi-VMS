@@ -1,6 +1,6 @@
 import { DefaultSession } from "next-auth";
 
-type AppRole = "ADMIN" | "HR" | "ITSUPPORT" | "VISITOR";
+type AppRole = "ADMIN" | "HR" | "ITSUPPORT" | "VISITOR" | "SERVERROOM";
 
 declare module "next-auth" {
   interface Session {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { UserPlus, ClipboardList, LogIn, Users, KeyRound } from "lucide-react";
+import { UserPlus, ClipboardList, LogIn, Users, KeyRound, User, IdCard } from "lucide-react";
 import {
   getVisitDateRange,
   todayKey,
@@ -38,7 +38,7 @@ function fmtDate(value: Date) {
 export default async function VisitorsPage({
   searchParams,
 }: {
-  searchParams: { period?: string; from?: string; to?: string; search?: string };
+  searchParams: { period?: string; from?: string; to?: string; search?: string; type?: string };
 }) {
   const session = await getServerSession(authOptions);
   const role = (session?.user as any)?.role;
@@ -57,8 +57,10 @@ export default async function VisitorsPage({
 
   const period = (searchParams.period || "today") as VisitorPeriod;
   const search = (searchParams.search || "").trim();
+  const activeType = searchParams.type === "employee" ? "EMPLOYEE" : "VISITOR";
+  const isEmployeeTab = activeType === "EMPLOYEE";
 
-  const where: any = { visitorType: "VISITOR" };
+  const where: any = { visitorType: activeType };
   const range = getVisitDateRange(period, searchParams.from, searchParams.to);
   if (range.gte || range.lte) where.visitDate = range;
   if (search) {
@@ -68,6 +70,7 @@ export default async function VisitorsPage({
       { purpose: { contains: search, mode: "insensitive" } },
       { email: { contains: search, mode: "insensitive" } },
       { whomToMeet: { contains: search, mode: "insensitive" } },
+      { employeeCode: { contains: search, mode: "insensitive" } },
     ];
   }
 
@@ -78,15 +81,33 @@ export default async function VisitorsPage({
       where,
       orderBy: [{ visitDate: "desc" }, { serialNo: "desc" }],
     }),
-    prisma.visitor.count({ where: { visitorType: "VISITOR", visitDate: today } }),
-    prisma.visitor.count({ where: { visitorType: "VISITOR", outTime: null } }),
+    prisma.visitor.count({ where: { visitorType: activeType, visitDate: today } }),
+    prisma.visitor.count({ where: { visitorType: activeType, outTime: null } }),
   ]);
 
-  const stats = [
-    { label: "Visitors Today", value: todayCount, icon: Users, color: "text-blue-600 bg-blue-50" },
-    { label: "Currently In Premises", value: inPremises, icon: LogIn, color: "text-green-600 bg-green-50" },
-    { label: "Showing", value: visitors.length, icon: ClipboardList, color: "text-violet-600 bg-violet-50" },
-  ];
+  const stats = isEmployeeTab
+    ? [
+        { label: "Employee Entries Today", value: todayCount, icon: Users, color: "text-blue-600 bg-blue-50" },
+        { label: "Temp ID Cards Out", value: inPremises, icon: IdCard, color: "text-amber-600 bg-amber-50" },
+        { label: "Showing", value: visitors.length, icon: ClipboardList, color: "text-violet-600 bg-violet-50" },
+      ]
+    : [
+        { label: "Visitors Today", value: todayCount, icon: Users, color: "text-blue-600 bg-blue-50" },
+        { label: "Currently In Premises", value: inPremises, icon: LogIn, color: "text-green-600 bg-green-50" },
+        { label: "Showing", value: visitors.length, icon: ClipboardList, color: "text-violet-600 bg-violet-50" },
+      ];
+
+  // Tab links preserve the active filters.
+  function tabHref(type: "visitor" | "employee") {
+    const qp = new URLSearchParams();
+    if (searchParams.period) qp.set("period", searchParams.period);
+    if (searchParams.from) qp.set("from", searchParams.from);
+    if (searchParams.to) qp.set("to", searchParams.to);
+    if (searchParams.search) qp.set("search", searchParams.search);
+    if (type === "employee") qp.set("type", "employee");
+    const qs = qp.toString();
+    return `/visitors${qs ? `?${qs}` : ""}`;
+  }
 
   return (
     <div className="space-y-6">
@@ -96,13 +117,12 @@ export default async function VisitorsPage({
           <h1 className="text-2xl font-bold tracking-tight">Visitor Management System</h1>
           <p className="text-sm text-muted-foreground">
             Digital visitor register, filterable by date. Stored data is automatically deleted
-            after 3 months (90 days). Employee temp-ID entries live in the{" "}
-            <Link href="/employees" className="underline underline-offset-2">Employees</Link> section.
+            after 3 months (90 days).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FocusModeToggle />
-          {isHR && <ExportButton type="VISITOR" />}
+          {isHR && <ExportButton type={activeType} />}
           {isHR && (
             <Link href="/visitors/logins">
               <Button variant="outline">
@@ -136,6 +156,26 @@ export default async function VisitorsPage({
 
       <Separator />
 
+      {/* Register tabs: visitors and employee temp-ID entries are separate views. */}
+      <div className="inline-flex rounded-lg border bg-muted/40 p-1">
+        <Link
+          href={tabHref("visitor")}
+          className={`flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition ${
+            !isEmployeeTab ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <User className="size-4" /> Visitors
+        </Link>
+        <Link
+          href={tabHref("employee")}
+          className={`flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition ${
+            isEmployeeTab ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <IdCard className="size-4" /> Employees
+        </Link>
+      </div>
+
       <VisitorFilters />
 
       <Card>
@@ -146,9 +186,19 @@ export default async function VisitorsPage({
                 <TableHead className="w-14">Sl. No</TableHead>
                 <TableHead className="w-14">Photo</TableHead>
                 <TableHead>Name</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Purpose</TableHead>
-                <TableHead>To Meet</TableHead>
+                {isEmployeeTab ? (
+                  <>
+                    <TableHead>Employee No</TableHead>
+                    <TableHead>Temp ID</TableHead>
+                    <TableHead>Remarks</TableHead>
+                  </>
+                ) : (
+                  <>
+                    <TableHead>Phone</TableHead>
+                    <TableHead>Purpose</TableHead>
+                    <TableHead>To Meet</TableHead>
+                  </>
+                )}
                 <TableHead>Date</TableHead>
                 <TableHead>In</TableHead>
                 <TableHead>Out</TableHead>
@@ -159,7 +209,7 @@ export default async function VisitorsPage({
               {visitors.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={10} className="py-10 text-center text-sm text-muted-foreground">
-                    No visitors found for the selected filters.
+                    No {isEmployeeTab ? "employee entries" : "visitors"} found for the selected filters.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -205,13 +255,25 @@ export default async function VisitorsPage({
                       </TableCell>
                       <TableCell className="font-medium">
                         {v.name}
-                        {v.idCardNo != null && (
+                        {!isEmployeeTab && v.idCardNo != null && (
                           <p className="text-xs text-muted-foreground">Visitor ID {v.idCardNo}</p>
                         )}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-sm">{phoneShown || "—"}</TableCell>
-                      <TableCell className="max-w-[200px] truncate text-sm">{v.purpose}</TableCell>
-                      <TableCell className="max-w-[160px] truncate text-sm">{v.whomToMeet || "—"}</TableCell>
+                      {isEmployeeTab ? (
+                        <>
+                          <TableCell className="whitespace-nowrap text-sm">{v.employeeCode || "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap text-sm font-medium">
+                            {v.idCardNo ?? v.tempCardNumber ?? "—"}
+                          </TableCell>
+                          <TableCell className="max-w-[240px] truncate text-sm">{v.purpose}</TableCell>
+                        </>
+                      ) : (
+                        <>
+                          <TableCell className="whitespace-nowrap text-sm">{phoneShown || "—"}</TableCell>
+                          <TableCell className="max-w-[200px] truncate text-sm">{v.purpose}</TableCell>
+                          <TableCell className="max-w-[160px] truncate text-sm">{v.whomToMeet || "—"}</TableCell>
+                        </>
+                      )}
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                         {fmtDate(v.visitDate)}
                       </TableCell>

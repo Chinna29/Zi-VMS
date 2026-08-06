@@ -46,8 +46,20 @@ async function main() {
     },
   });
 
+  await prisma.user.upsert({
+    where: { email: "serverroom@tsqa.vms" },
+    update: {},
+    create: {
+      email: "serverroom@tsqa.vms",
+      passwordHash,
+      role: "SERVERROOM",
+      name: "Server Room Kiosk",
+      isActive: true,
+    },
+  });
+
   console.log(
-    "Seeded: admin@tsqa.vms, frontdesk@tsqa.vms and itsupport@tsqa.vms (Password123!)"
+    "Seeded: admin@tsqa.vms, frontdesk@tsqa.vms, itsupport@tsqa.vms and serverroom@tsqa.vms (Password123!)"
   );
 }
 

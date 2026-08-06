@@ -16,7 +16,8 @@ enum Role {
   ADMIN
   HR
   ITSUPPORT
-  VISITOR
+  VISITOR    // front-desk kiosk login (visitor/employee entry only)
+  SERVERROOM // server-room door kiosk login (server-room entry only)
 }
 
 enum ServerRoomRequestStatus {

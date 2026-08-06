@@ -3,7 +3,7 @@ import { sendNotification } from "@/lib/notifications";
 
 /** Roles that may operate the server-room access kiosk (verify / request / check in-out). */
 export function canUseServerRoomKiosk(role: string) {
-  return role === "ADMIN" || role === "HR" || role === "ITSUPPORT" || role === "VISITOR";
+  return role === "ADMIN" || role === "ITSUPPORT" || role === "SERVERROOM";
 }
 
 /** Roles that manage the server room (approvals, entry log, authorized list). */
