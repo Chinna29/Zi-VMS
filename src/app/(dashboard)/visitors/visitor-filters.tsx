@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ const PERIODS = [
 
 export function VisitorFilters() {
   const router = useRouter();
+  const pathname = usePathname();
   const params = useSearchParams();
 
   const period = params.get("period") || "today";
@@ -29,7 +30,9 @@ export function VisitorFilters() {
       if (v) sp.set(k, v);
       else sp.delete(k);
     }
-    router.push(`/visitors?${sp.toString()}`);
+    // Shared between the /visitors and /employees registers — stay on the
+    // register that is currently open.
+    router.push(`${pathname}?${sp.toString()}`);
   }
 
   function onPeriodChange(value: string) {

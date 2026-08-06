@@ -22,6 +22,7 @@ import {
   ClipboardCheck,
   Settings,
   DoorOpen,
+  Server,
   LogOut,
 } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/constants";
@@ -49,6 +50,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   ClipboardCheck,
   Settings,
   DoorOpen,
+  Server,
 };
 
 export function Sidebar() {
@@ -61,6 +63,12 @@ export function Sidebar() {
     if (!item.roles.includes(userRole)) return false;
     return true;
   });
+
+  // Highlight only the most specific matching nav item (e.g. "/server-room/access"
+  // must not also light up "/server-room").
+  const activeHref = filteredItems
+    .filter((i) => pathname === i.href || pathname.startsWith(i.href + "/"))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <div className="flex h-full w-[260px] flex-col bg-[#0f172a] text-white">
@@ -78,9 +86,7 @@ export function Sidebar() {
         <nav className="flex flex-col gap-1">
           {filteredItems.map((item) => {
             const Icon = iconMap[item.icon];
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const isActive = item.href === activeHref;
 
             return (
               <Link

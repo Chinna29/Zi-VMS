@@ -5,6 +5,7 @@ import { signIn, getSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { Wand2 } from "lucide-react";
+import { homeForRole } from "@/lib/constants";
 
 type LoginFormData = {
   email: string;
@@ -98,11 +99,14 @@ function LoginForm() {
       if (result?.error) {
         setError("Invalid email or password. Please try again.");
       } else if (result?.ok) {
-        // Visitor-login accounts have no dashboard — send them to the visitor log.
+        // Send each role to its own home unless a specific page was requested.
         const session = await getSession();
         const role = (session?.user as any)?.role;
+        const roleHome = homeForRole(role);
         const destination =
-          role === "VISITOR" || callbackUrl === "/login" ? "/visitors" : callbackUrl;
+          role === "VISITOR" || role === "ITSUPPORT" || callbackUrl === "/login" || callbackUrl === "/visitors"
+            ? roleHome
+            : callbackUrl;
         router.push(destination);
         router.refresh();
       }

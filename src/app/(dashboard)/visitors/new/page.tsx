@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft, Loader2, Save, User, IdCard, CheckCircle2, AlertCircle, Laptop, Info, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, Save, Laptop, Info, ShieldCheck } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -33,11 +33,12 @@ interface VisitorFormData {
 
 const PURPOSE_OPTIONS = ["Meeting", "Official", "Personal", "Interview", "Service Technician", "Other"] as const;
 
-type EntryType = "VISITOR" | "EMPLOYEE";
-
+/**
+ * Visitor check-in. Employee temp-ID entries have their own flow at
+ * /employees/new — this form records visitors only.
+ */
 export default function NewVisitorPage() {
   const router = useRouter();
-  const [entryType, setEntryType] = useState<EntryType>("VISITOR");
   const [photo, setPhoto] = useState<string | null>(null);
   const [govtIdPhoto, setGovtIdPhoto] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
@@ -47,42 +48,8 @@ export default function NewVisitorPage() {
   const [purposeOther, setPurposeOther] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Physical ID card number assigned from the pool (Visitor ID / Temp ID set).
+  // Physical ID card number assigned from the pool (Visitor ID set).
   const [idCardNo, setIdCardNo] = useState<number | null>(null);
-
-  // Employee-without-card fields — the number must be verified against the
-  // employee directory; the name/designation are displayed, never typed.
-  const [empCode, setEmpCode] = useState("");
-  const [empRemarks, setEmpRemarks] = useState("");
-  const [verifying, setVerifying] = useState(false);
-  const [verifiedEmp, setVerifiedEmp] = useState<{
-    empId: string;
-    name: string;
-    designation: string | null;
-    department: string | null;
-  } | null>(null);
-
-  async function verifyEmployee() {
-    const empId = empCode.trim();
-    if (!empId) {
-      toast.error("Enter the employee number first");
-      return;
-    }
-    setVerifying(true);
-    try {
-      const res = await fetch(`/api/employees/lookup?empId=${encodeURIComponent(empId)}`);
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Employee number not found");
-      }
-      setVerifiedEmp(await res.json());
-    } catch (err: any) {
-      setVerifiedEmp(null);
-      toast.error(err.message || "Verification failed");
-    } finally {
-      setVerifying(false);
-    }
-  }
 
   const {
     register,
@@ -99,10 +66,10 @@ export default function NewVisitorPage() {
   const visitorName = watch("name") || "";
 
   useEffect(() => {
-    if (entryType === "VISITOR" && visitorName.trim().length > 0 && !consentGiven && !consentOpen) {
+    if (visitorName.trim().length > 0 && !consentGiven && !consentOpen) {
       setConsentOpen(true);
     }
-  }, [entryType, visitorName, consentGiven, consentOpen]);
+  }, [visitorName, consentGiven, consentOpen]);
 
   function declineConsent() {
     setConsentOpen(false);
@@ -110,22 +77,16 @@ export default function NewVisitorPage() {
     toast.info("Check-in cancelled — consent is required to proceed");
   }
 
-  // The visitor's card number appears once their name is entered (and the
-  // policy is accepted); the employee's once their number is verified.
-  const idCardActive =
-    entryType === "VISITOR"
-      ? visitorName.trim().length > 0 && consentGiven
-      : verifiedEmp !== null;
+  // The visitor's card number appears once their name is entered and the
+  // policy is accepted.
+  const idCardActive = visitorName.trim().length > 0 && consentGiven;
 
   async function onSubmit(data: VisitorFormData) {
-    let payload: Record<string, any>;
-
     if (hasDevices && !devicesList.trim()) {
       toast.error("Please list the electronic devices being carried");
       return;
     }
-
-    if (entryType === "VISITOR" && !consentGiven) {
+    if (!consentGiven) {
       setConsentOpen(true);
       return;
     }
@@ -133,7 +94,7 @@ export default function NewVisitorPage() {
       toast.error("Photo is required — capture it with the webcam");
       return;
     }
-    if (entryType === "VISITOR" && !govtIdPhoto) {
+    if (!govtIdPhoto) {
       toast.error("Govt ID photo is required — capture it with the rear camera");
       return;
     }
@@ -141,42 +102,26 @@ export default function NewVisitorPage() {
       toast.error("Signature is required");
       return;
     }
-
-    if (entryType === "EMPLOYEE") {
-      if (!verifiedEmp) {
-        toast.error("Verify the employee number first");
-        return;
-      }
-      payload = {
-        visitorType: "EMPLOYEE",
-        employeeCode: verifiedEmp.empId,
-        name: verifiedEmp.name,
-        purpose: empRemarks.trim(),
-        photoData: photo,
-        signatureData: signature,
-      };
-    } else {
-      if (!purpose) {
-        toast.error("Please select the purpose of visit");
-        return;
-      }
-      if (purpose === "Other" && !purposeOther.trim()) {
-        toast.error("Please enter the reason for the visit");
-        return;
-      }
-      payload = {
-        ...data,
-        visitorType: "VISITOR",
-        purpose: purpose === "Other" ? purposeOther.trim() : purpose,
-        photoData: photo,
-        signatureData: signature,
-        govtIdPhotoData: govtIdPhoto,
-      };
+    if (!purpose) {
+      toast.error("Please select the purpose of visit");
+      return;
+    }
+    if (purpose === "Other" && !purposeOther.trim()) {
+      toast.error("Please enter the reason for the visit");
+      return;
     }
 
-    payload.hasDevices = hasDevices;
-    payload.devices = hasDevices ? devicesList.trim() : null;
-    payload.idCardNo = idCardNo;
+    const payload: Record<string, any> = {
+      ...data,
+      visitorType: "VISITOR",
+      purpose: purpose === "Other" ? purposeOther.trim() : purpose,
+      photoData: photo,
+      signatureData: signature,
+      govtIdPhotoData: govtIdPhoto,
+      hasDevices,
+      devices: hasDevices ? devicesList.trim() : null,
+      idCardNo,
+    };
 
     setSubmitting(true);
     try {
@@ -191,14 +136,8 @@ export default function NewVisitorPage() {
       }
       const visitor = await res.json();
       const cardNote =
-        visitor.idCardNo != null
-          ? ` — ${entryType === "EMPLOYEE" ? "Temp" : "Visitor"} ID card ${visitor.idCardNo}`
-          : "";
-      toast.success(
-        entryType === "EMPLOYEE"
-          ? `Employee entry #${visitor.serialNo} recorded${cardNote}`
-          : `Visitor #${visitor.serialNo} checked in${cardNote}`
-      );
+        visitor.idCardNo != null ? ` — Visitor ID card ${visitor.idCardNo}` : "";
+      toast.success(`Visitor #${visitor.serialNo} checked in${cardNote}`);
       router.push("/visitors");
       router.refresh();
     } catch (err: any) {
@@ -221,207 +160,91 @@ export default function NewVisitorPage() {
       </div>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">New Entry</h1>
+        <h1 className="text-2xl font-bold tracking-tight">New Visitor</h1>
         <p className="text-sm text-muted-foreground">
-          Record a visitor, or an employee who forgot their ID card. The serial number and
-          check-in time are assigned automatically.
+          Record a visitor check-in. The serial number and check-in time are assigned
+          automatically. Employees who forgot their ID card check in under{" "}
+          <Link href="/employees/new" className="underline underline-offset-2">Employees</Link>.
         </p>
       </div>
 
-      {/* Entry type toggle */}
-      <div className="inline-flex rounded-lg border bg-muted/40 p-1">
-        <button
-          type="button"
-          onClick={() => setEntryType("VISITOR")}
-          className={`flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition ${
-            entryType === "VISITOR" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <User className="size-4" /> Visitor
-        </button>
-        <button
-          type="button"
-          onClick={() => setEntryType("EMPLOYEE")}
-          className={`flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition ${
-            entryType === "EMPLOYEE" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <IdCard className="size-4" /> Employees
-        </button>
-      </div>
-
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {entryType === "VISITOR" ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Visitor Details</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name *</Label>
-                <Input id="name" placeholder="Visitor name" {...register("name", { required: "Name is required" })} />
-                {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-              </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Visitor Details</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name *</Label>
+              <Input id="name" placeholder="Visitor name" {...register("name", { required: "Name is required" })} />
+              {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number *</Label>
-                <Input id="phone" placeholder="+91 98765 43210" {...register("phone", { required: "Phone is required" })} />
-                {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone Number *</Label>
+              <Input id="phone" placeholder="+91 98765 43210" {...register("phone", { required: "Phone is required" })} />
+              {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" placeholder="visitor@example.com" {...register("email")} />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" placeholder="visitor@example.com" {...register("email")} />
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="whomToMeet">Whom to Meet *</Label>
-                <Input
-                  id="whomToMeet"
-                  placeholder="Person / department they are visiting"
-                  {...register("whomToMeet", { required: "Please enter whom they are visiting" })}
-                />
-                {errors.whomToMeet && <p className="text-xs text-destructive">{errors.whomToMeet.message}</p>}
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="whomToMeet">Whom to Meet *</Label>
+              <Input
+                id="whomToMeet"
+                placeholder="Person / department they are visiting"
+                {...register("whomToMeet", { required: "Please enter whom they are visiting" })}
+              />
+              {errors.whomToMeet && <p className="text-xs text-destructive">{errors.whomToMeet.message}</p>}
+            </div>
 
-              <div className="space-y-2">
-                <Label>Visitor ID Card</Label>
-                <IdCardAssigner
-                  type="VISITOR"
-                  active={entryType === "VISITOR" && idCardActive}
-                  value={idCardNo}
-                  onChange={setIdCardNo}
-                />
-              </div>
+            <div className="space-y-2">
+              <Label>Visitor ID Card</Label>
+              <IdCardAssigner
+                type="VISITOR"
+                active={idCardActive}
+                value={idCardNo}
+                onChange={setIdCardNo}
+              />
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="purpose">Purpose of Visit *</Label>
-                <Select value={purpose} onValueChange={setPurpose}>
-                  <SelectTrigger id="purpose">
-                    <SelectValue placeholder="Select purpose" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PURPOSE_OPTIONS.map((p) => (
-                      <SelectItem key={p} value={p}>{p}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="purpose">Purpose of Visit *</Label>
+              <Select value={purpose} onValueChange={setPurpose}>
+                <SelectTrigger id="purpose">
+                  <SelectValue placeholder="Select purpose" />
+                </SelectTrigger>
+                <SelectContent>
+                  {PURPOSE_OPTIONS.map((p) => (
+                    <SelectItem key={p} value={p}>{p}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-              {purpose === "Other" && (
-                <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="purposeOther">Reason *</Label>
-                  <Input
-                    id="purposeOther"
-                    placeholder="Enter the reason for the visit"
-                    value={purposeOther}
-                    onChange={(e) => setPurposeOther(e.target.value)}
-                  />
-                </div>
-              )}
-
+            {purpose === "Other" && (
               <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="address">Address/Company</Label>
-                <Textarea id="address" rows={2} placeholder="Visitor address or company" {...register("address")} />
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>Employee Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="empCode">Employee Number *</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="empCode"
-                      placeholder="e.g. 10001"
-                      autoComplete="off"
-                      value={empCode}
-                      onChange={(e) => {
-                        setEmpCode(e.target.value);
-                        setVerifiedEmp(null);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          verifyEmployee();
-                        }
-                      }}
-                    />
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={verifyEmployee}
-                      disabled={verifying || !empCode.trim()}
-                    >
-                      {verifying ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : (
-                        "Verify"
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Employee</Label>
-                  {verifiedEmp ? (
-                    <div className="flex items-center gap-2 rounded-md border border-green-600/40 bg-green-500/10 px-3 py-2">
-                      <CheckCircle2 className="size-4 shrink-0 text-green-600" />
-                      <div className="text-sm">
-                        <span className="font-medium">{verifiedEmp.name}</span>
-                        {(verifiedEmp.designation || verifiedEmp.department) && (
-                          <span className="text-muted-foreground">
-                            {" — "}
-                            {[verifiedEmp.designation, verifiedEmp.department]
-                              .filter(Boolean)
-                              .join(", ")}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-                      <AlertCircle className="size-4 shrink-0" />
-                      Verify the employee number to display the name
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Temp ID Card</Label>
-                  <IdCardAssigner
-                    type="EMPLOYEE"
-                    active={entryType === "EMPLOYEE" && idCardActive}
-                    value={idCardNo}
-                    onChange={setIdCardNo}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="empRemarks">Remarks (optional)</Label>
+                <Label htmlFor="purposeOther">Reason *</Label>
                 <Input
-                  id="empRemarks"
-                  placeholder="e.g. Left card at home"
-                  value={empRemarks}
-                  onChange={(e) => setEmpRemarks(e.target.value)}
+                  id="purposeOther"
+                  placeholder="Enter the reason for the visit"
+                  value={purposeOther}
+                  onChange={(e) => setPurposeOther(e.target.value)}
                 />
               </div>
+            )}
 
-              <p className="text-xs text-muted-foreground">
-                This is recorded in the visitor log only — it does not change the employee&apos;s
-                attendance.
-              </p>
-            </CardContent>
-          </Card>
-        )}
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="address">Address/Company</Label>
+              <Textarea id="address" rows={2} placeholder="Visitor address or company" {...register("address")} />
+            </div>
+          </CardContent>
+        </Card>
 
-        {/* Electronic devices — applies to both visitors and employees */}
+        {/* Electronic devices */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -472,7 +295,7 @@ export default function NewVisitorPage() {
           </CardContent>
         </Card>
 
-        <div className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${entryType === "VISITOR" ? "lg:grid-cols-3" : ""}`}>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Photo (Webcam) *</CardTitle>
@@ -482,21 +305,19 @@ export default function NewVisitorPage() {
             </CardContent>
           </Card>
 
-          {entryType === "VISITOR" && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Govt ID (Rear Camera) *</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <WebcamCapture
-                  value={govtIdPhoto}
-                  onCapture={setGovtIdPhoto}
-                  facingMode="environment"
-                  captureLabel="Captured govt ID"
-                />
-              </CardContent>
-            </Card>
-          )}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Govt ID (Rear Camera) *</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <WebcamCapture
+                value={govtIdPhoto}
+                onCapture={setGovtIdPhoto}
+                facingMode="environment"
+                captureLabel="Captured govt ID"
+              />
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>
@@ -525,8 +346,7 @@ export default function NewVisitorPage() {
               </>
             ) : (
               <>
-                <Save className="mr-1.5 size-4" />
-                {entryType === "EMPLOYEE" ? "Record Employee Entry" : "Check In Visitor"}
+                <Save className="mr-1.5 size-4" /> Check In Visitor
               </>
             )}
           </Button>
