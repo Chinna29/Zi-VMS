@@ -13,6 +13,7 @@ import {
   getVisitDateRange,
   todayKey,
   maskPhone,
+  APP_TIMEZONE,
   KIOSK_VIEW_WINDOW_MS,
   type VisitorPeriod,
 } from "@/lib/visitor-helpers";
@@ -26,7 +27,9 @@ export const dynamic = "force-dynamic";
 
 function fmtTime(value: Date | null) {
   if (!value) return "—";
-  return new Date(value).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  return new Date(value).toLocaleTimeString("en-IN", {
+    hour: "2-digit", minute: "2-digit", timeZone: APP_TIMEZONE,
+  });
 }
 
 function fmtDate(value: Date) {

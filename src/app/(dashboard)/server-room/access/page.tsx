@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 import { FocusModeToggle } from "@/components/visitors/focus-mode-toggle";
 import { CompanyWatermark } from "@/components/visitors/company-watermark";
+import { APP_TIMEZONE } from "@/lib/visitor-helpers";
 
 interface StatusDTO {
   employee: {
@@ -210,7 +211,7 @@ export default function ServerRoomAccessPage() {
                 Inside the server room since{" "}
                 <span className="font-medium">
                   {new Date(status.activeEntry.inTime).toLocaleTimeString("en-IN", {
-                    hour: "2-digit", minute: "2-digit",
+                    hour: "2-digit", minute: "2-digit", timeZone: APP_TIMEZONE,
                   })}
                 </span>
                 .
@@ -262,7 +263,7 @@ export default function ServerRoomAccessPage() {
             <p className="text-muted-foreground">
               A request was submitted{" "}
               {new Date(status.pendingRequest.requestedAt).toLocaleString("en-IN", {
-                day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+                day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: APP_TIMEZONE,
               })}
               {" — "}please wait for IT Support to approve it, then verify again.
             </p>
