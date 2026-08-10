@@ -12,6 +12,7 @@ import {
 import { Download, FileDown, FileSpreadsheet, Loader2, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import type { VisitorReportRow } from "@/lib/visitor-report-pdf";
+import { APP_TIMEZONE } from "@/lib/visitor-helpers";
 
 const PERIOD_LABELS: Record<string, string> = {
   today: "Today",
@@ -23,7 +24,9 @@ const PERIOD_LABELS: Record<string, string> = {
 
 function fmtTime(value: string | null) {
   if (!value) return "—";
-  return new Date(value).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  return new Date(value).toLocaleTimeString("en-IN", {
+    hour: "2-digit", minute: "2-digit", timeZone: APP_TIMEZONE,
+  });
 }
 
 function fmtDate(value: string) {

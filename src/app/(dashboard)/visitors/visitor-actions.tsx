@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye, LogOut, Loader2, IdCard } from "lucide-react";
 import { toast } from "sonner";
+import { APP_TIMEZONE } from "@/lib/visitor-helpers";
 
 export interface VisitorDTO {
   id: string;
@@ -37,6 +38,7 @@ function fmtTime(value: string | null) {
   return new Date(value).toLocaleString("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: APP_TIMEZONE,
   });
 }
 

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { Server, DoorOpen, ClipboardList, ShieldCheck, Users } from "lucide-react";
 import { CompanyWatermark } from "@/components/visitors/company-watermark";
+import { APP_TIMEZONE } from "@/lib/visitor-helpers";
 import { RequestActions } from "./request-actions";
 import { EntryCheckoutButton } from "./entry-checkout-button";
 import { AuthorizedManager } from "./authorized-manager";
@@ -19,13 +20,15 @@ export const dynamic = "force-dynamic";
 
 function fmtTime(value: Date | null) {
   if (!value) return "—";
-  return new Date(value).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  return new Date(value).toLocaleTimeString("en-IN", {
+    hour: "2-digit", minute: "2-digit", timeZone: APP_TIMEZONE,
+  });
 }
 
 function fmtDateTime(value: Date | null) {
   if (!value) return "—";
   return new Date(value).toLocaleString("en-IN", {
-    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: APP_TIMEZONE,
   });
 }
 

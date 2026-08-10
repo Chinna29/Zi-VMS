@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { APP_TIMEZONE } from "@/lib/visitor-helpers";
 
 export interface VisitorReportRow {
   serialNo: number;
@@ -142,7 +143,9 @@ export function generateVisitorReportPdf(rows: VisitorReportRow[], opts: Visitor
   }
 
   // Footer: totals + generation timestamp on every page.
-  const generatedAt = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const generatedAt = new Date().toLocaleString("en-IN", {
+    dateStyle: "medium", timeStyle: "short", timeZone: APP_TIMEZONE,
+  });
   const pageCount = doc.getNumberOfPages();
   for (let p = 1; p <= pageCount; p++) {
     doc.setPage(p);

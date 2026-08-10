@@ -83,7 +83,7 @@ export default async function SettingsPage() {
               </Label>
               <p className="text-sm font-medium">
                 {new Date(user.createdAt).toLocaleDateString("en-IN", {
-                  month: "long", day: "numeric", year: "numeric",
+                  month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata",
                 })}
               </p>
             </div>
