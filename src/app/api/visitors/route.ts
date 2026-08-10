@@ -191,11 +191,12 @@ export async function POST(req: NextRequest) {
     data.whomToMeet = whomToMeet;
   }
 
-  // Assign the next per-day serial number. Retry on the rare unique-constraint
-  // collision caused by two simultaneous check-ins.
+  // Assign the next per-day serial number, counted separately per register
+  // (visitor vs employee). Retry on the rare unique-constraint collision
+  // caused by two simultaneous check-ins.
   for (let attempt = 0; attempt < 5; attempt++) {
     const last = await prisma.visitor.findFirst({
-      where: { visitDate },
+      where: { visitDate, visitorType },
       orderBy: { serialNo: "desc" },
       select: { serialNo: true },
     });
