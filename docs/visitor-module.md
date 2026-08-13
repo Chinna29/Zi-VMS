@@ -147,7 +147,7 @@ register pages. Settings apply immediately (no redeploy) — they live in the da
 ### `Visitor` — one row per register entry
 | Field | Notes |
 |---|---|
-| `serialNo` + `visitDate` | Per-day serial, resets at IST midnight; unique together |
+| `serialNo` + `visitDate` | Per-day serial per register (visitor/employee), resets at IST midnight; unique with `visitorType` |
 | `visitorType` | `VISITOR` \| `EMPLOYEE` |
 | `name, phone, email, address` | Visitor identity (phone masked for kiosk display) |
 | `purpose` | Dropdown value or free text; remarks for employee entries |

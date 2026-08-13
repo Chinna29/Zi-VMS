@@ -73,7 +73,7 @@ model Message {
 // One row per register entry (visitor, or employee who forgot their ID card).
 model Visitor {
   id            String    @id @default(cuid())
-  serialNo      Int       // daily sequence number, resets each day
+  serialNo      Int       // daily sequence number per register (visitor/employee), resets each day
   visitDate     DateTime  @db.Date // calendar day of the visit (drives serial + filtering)
   visitorType   String    @default("VISITOR") // VISITOR | EMPLOYEE
   name          String
@@ -97,7 +97,7 @@ model Visitor {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  @@unique([visitDate, serialNo])
+  @@unique([visitDate, visitorType, serialNo])
   @@index([visitDate])
   @@index([inTime])
 }

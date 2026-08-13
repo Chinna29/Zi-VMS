@@ -8,6 +8,17 @@ Dates are in IST.
 ## [Unreleased]
 
 ### Fixed
+- Serial numbers now run separately per register: the first visitor of the
+  day is Visitor #1 even if employee entries were recorded earlier (and vice
+  versa). Previously both registers shared one daily sequence, so an employee
+  taking #1 pushed the first visitor to #2. The DB constraint is now
+  `(visitDate, visitorType, serialNo)`; applied automatically by
+  `prisma db push` on deploy. Entries recorded before the fix keep their old
+  shared numbering.
+
+## 2026-08-10
+
+### Fixed
 - Check-in / checkout times now always display in IST (`Asia/Kolkata`)
   regardless of the server or browser timezone. Previously the server-rendered
   registers formatted timestamps in the app container's local timezone (UTC in
