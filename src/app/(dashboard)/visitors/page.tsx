@@ -283,7 +283,7 @@ export default async function VisitorsPage({
                       <TableCell className="whitespace-nowrap text-sm">{fmtTime(v.inTime)}</TableCell>
                       <TableCell className="whitespace-nowrap text-sm">{fmtTime(v.outTime)}</TableCell>
                       <TableCell>
-                        <VisitorActions visitor={dto} canView={canView} />
+                        <VisitorActions visitor={dto} canView={canView} canDelete={isHR} />
                       </TableCell>
                     </TableRow>
                   );

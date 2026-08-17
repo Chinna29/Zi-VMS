@@ -7,6 +7,17 @@ Dates are in IST.
 
 ## [Unreleased]
 
+### Added
+- Admin/HR can delete a register entry — for duplicate check-ins logged by
+  mistake at the kiosk. A trash button on each row of the visitor and employee
+  registers (and a "Delete Entry" action in the details dialog) opens a
+  confirmation naming the entry before removing it. Kiosk (VISITOR-role)
+  sessions do not see the action and `DELETE /api/visitors/[id]` rejects them.
+  Deleting also erases the entry's photo, signature and govt ID, and returns
+  any ID card it held to the pool. Serial numbers are not resequenced:
+  deleting the newest entry frees its number for the next check-in, deleting
+  an older one leaves a gap in that day's sequence.
+
 ### Fixed
 - Serial numbers now run separately per register: the first visitor of the
   day is Visitor #1 even if employee entries were recorded earlier (and vice
