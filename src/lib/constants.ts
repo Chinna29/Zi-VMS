@@ -6,6 +6,7 @@
 //   SERVERROOM — server-room door kiosk: entry page only
 export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   "/visitors/logins": ["ADMIN", "HR"],
+  "/visitors/trends": ["ADMIN", "HR"],
   "/visitors": ["ADMIN", "HR", "VISITOR"],
   "/server-room/access": ["ADMIN", "ITSUPPORT", "SERVERROOM"],
   "/server-room": ["ADMIN", "ITSUPPORT"],

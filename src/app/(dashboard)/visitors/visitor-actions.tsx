@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, LogOut, Loader2, IdCard } from "lucide-react";
+import { Eye, LogOut, Loader2, IdCard, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { APP_TIMEZONE } from "@/lib/visitor-helpers";
 
@@ -45,19 +45,25 @@ function fmtTime(value: string | null) {
 export function VisitorActions({
   visitor,
   canView = true,
+  canDelete = false,
 }: {
   visitor: VisitorDTO;
   /** Kiosk sessions lose the details view 2 minutes after check-in. */
   canView?: boolean;
+  /** ADMIN/HR only — removes a duplicate entry logged by mistake. */
+  canDelete?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Physical card that must be returned at checkout (pool number or legacy).
   const cardNo = visitor.idCardNo != null ? String(visitor.idCardNo) : visitor.tempCardNumber;
   const cardLabel = visitor.visitorType === "EMPLOYEE" ? "Temp ID" : "Visitor ID";
+  const entryLabel = visitor.visitorType === "EMPLOYEE" ? "Employee" : "Visitor";
 
   /** Opens the return-card reminder first when a card is out; else checks out. */
   function requestCheckout() {
@@ -91,6 +97,26 @@ export function VisitorActions({
     }
   }
 
+  /** Permanently removes the entry (duplicate check-in correction). */
+  async function remove() {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/visitors/${visitor.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to delete entry");
+      }
+      setDeleteOpen(false);
+      setOpen(false);
+      toast.success(`${entryLabel} #${visitor.serialNo} — ${visitor.name} deleted`);
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err.message || "Something went wrong");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="flex items-center justify-end gap-1.5">
       {canView && (
@@ -103,7 +129,7 @@ export function VisitorActions({
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {visitor.visitorType === "EMPLOYEE" ? "Employee" : "Visitor"} #{visitor.serialNo} — {visitor.name}
+              {entryLabel} #{visitor.serialNo} — {visitor.name}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
@@ -186,15 +212,28 @@ export function VisitorActions({
               (90 days).
             </p>
 
-            {!visitor.outTime && (
-              <div className="flex justify-end">
-                <Button onClick={requestCheckout} disabled={checkingOut}>
-                  {checkingOut ? (
-                    <><Loader2 className="mr-1.5 size-4 animate-spin" /> Checking out…</>
-                  ) : (
-                    <><LogOut className="mr-1.5 size-4" /> Check Out</>
-                  )}
-                </Button>
+            {(canDelete || !visitor.outTime) && (
+              <div className="flex items-center justify-between gap-2">
+                {canDelete ? (
+                  <Button
+                    variant="ghost"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <Trash2 className="mr-1.5 size-4" /> Delete Entry
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                {!visitor.outTime && (
+                  <Button onClick={requestCheckout} disabled={checkingOut}>
+                    {checkingOut ? (
+                      <><Loader2 className="mr-1.5 size-4 animate-spin" /> Checking out…</>
+                    ) : (
+                      <><LogOut className="mr-1.5 size-4" /> Check Out</>
+                    )}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -213,6 +252,19 @@ export function VisitorActions({
           ) : (
             <><LogOut className="mr-1.5 size-4" /> Out</>
           )}
+        </Button>
+      )}
+
+      {/* Duplicate-entry removal (Admin/HR only). */}
+      {canDelete && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => setDeleteOpen(true)}
+          title="Delete this entry"
+        >
+          <Trash2 className="size-4" />
         </Button>
       )}
 
@@ -242,6 +294,45 @@ export function VisitorActions({
                   <><Loader2 className="mr-1.5 size-4 animate-spin" /> Checking out…</>
                 ) : (
                   <>Card returned — Check Out</>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirmation — irreversible, so the entry is spelled out. */}
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="size-5 text-destructive" /> Delete Entry
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm">
+              Permanently delete{" "}
+              <span className="font-semibold">
+                {entryLabel} #{visitor.serialNo} — {visitor.name}
+              </span>{" "}
+              (checked in {fmtTime(visitor.inTime)})?
+            </p>
+            <p className="text-xs text-muted-foreground">
+              The photo, signature{visitor.visitorType !== "EMPLOYEE" && " and govt ID"} are
+              erased with it and this cannot be undone.
+              {cardNo && (
+                <> {cardLabel} card {cardNo} goes back to the pool.</>
+              )}
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+                Cancel
+              </Button>
+              <Button variant="destructive" onClick={remove} disabled={deleting}>
+                {deleting ? (
+                  <><Loader2 className="mr-1.5 size-4 animate-spin" /> Deleting…</>
+                ) : (
+                  <><Trash2 className="mr-1.5 size-4" /> Delete Entry</>
                 )}
               </Button>
             </div>

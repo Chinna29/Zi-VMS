@@ -7,6 +7,11 @@ function canAccessVisitors(role: string) {
   return role === "ADMIN" || role === "HR" || role === "VISITOR";
 }
 
+/** Deleting register entries is an admin-desk action — never the kiosk. */
+function canDeleteVisitors(role: string) {
+  return role === "ADMIN" || role === "HR";
+}
+
 /**
  * PATCH /api/visitors/[id]
  * Primary use: check a visitor out by stamping outTime. Can also update editable
@@ -48,4 +53,29 @@ export async function PATCH(
 
   const updated = await prisma.visitor.update({ where: { id: params.id }, data });
   return NextResponse.json(updated);
+}
+
+/**
+ * DELETE /api/visitors/[id]
+ * Removes a register entry outright (ADMIN/HR only) — for duplicate check-ins
+ * logged by mistake. Any ID card held by the entry returns to the pool, since
+ * the pool is derived from live entries. Serial numbers are not resequenced:
+ * deleting the newest entry frees its number for the next check-in, while
+ * deleting an older one leaves a gap in that day's sequence.
+ */
+export async function DELETE(
+  _req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!canDeleteVisitors((session.user as any).role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const existing = await prisma.visitor.findUnique({ where: { id: params.id } });
+  if (!existing) return NextResponse.json({ error: "Visitor not found" }, { status: 404 });
+
+  await prisma.visitor.delete({ where: { id: params.id } });
+  return NextResponse.json({ ok: true });
 }
