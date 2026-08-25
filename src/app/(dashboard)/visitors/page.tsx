@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { UserPlus, ClipboardList, LogIn, Users, KeyRound, User, IdCard } from "lucide-react";
+import { UserPlus, ClipboardList, LogIn, Users, KeyRound, User, IdCard, TrendingUp } from "lucide-react";
 import {
   getVisitDateRange,
   todayKey,
@@ -126,6 +126,13 @@ export default async function VisitorsPage({
         <div className="flex flex-wrap items-center gap-2">
           <FocusModeToggle />
           {isHR && <ExportButton type={activeType} />}
+          {isHR && (
+            <Link href="/visitors/trends">
+              <Button variant="outline">
+                <TrendingUp className="mr-1.5 size-4" /> ID Trends
+              </Button>
+            </Link>
+          )}
           {isHR && (
             <Link href="/visitors/logins">
               <Button variant="outline">
