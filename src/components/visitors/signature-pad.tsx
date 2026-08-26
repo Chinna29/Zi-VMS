@@ -83,14 +83,14 @@ export function SignaturePad({ onChange }: SignaturePadProps) {
 
   return (
     <div className="space-y-2">
-      <div className="relative w-full max-w-sm">
+      <div className="relative w-full max-w-2xl">
         <canvas
           ref={canvasRef}
           onPointerDown={start}
           onPointerMove={move}
           onPointerUp={end}
           onPointerLeave={end}
-          className="h-36 w-full touch-none rounded-lg border bg-white"
+          className="h-44 w-full touch-none rounded-lg border bg-white"
         />
         {empty && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-muted-foreground">
