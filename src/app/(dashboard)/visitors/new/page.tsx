@@ -480,7 +480,7 @@ export default function NewVisitorPage() {
           </CardContent>
         </Card>
 
-        <div className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${entryType === "VISITOR" ? "lg:grid-cols-3" : ""}`}>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Photo (Webcam) *</CardTitle>
@@ -505,16 +505,16 @@ export default function NewVisitorPage() {
               </CardContent>
             </Card>
           )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Signature *</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SignaturePad onChange={setSignature} />
-            </CardContent>
-          </Card>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Signature *</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SignaturePad onChange={setSignature} />
+          </CardContent>
+        </Card>
 
         <p className="flex items-start gap-1.5 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" />
