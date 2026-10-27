@@ -7,7 +7,9 @@ const prisma = new PrismaClient();
 /**
  * Imports the employee directory from an Excel/CSV export with at least
  * `Emp_ID` and `DisplayName` columns; `FullName`, `Designation`,
- * `Department`, `Gender` and `Line_Manager` are picked up when present.
+ * `Department`, `Gender`, `Line_Manager` and `Active` are picked up when
+ * present. An `Active` column of yes/no (also y/n, true/false, 1/0) controls
+ * whether the employee is listed; rows without the column default to active.
  * Existing employees are matched by Emp_ID and updated; new ones are
  * created. Employees in the DB but missing from the file are left
  * untouched (deactivate leavers manually in the DB).
@@ -29,6 +31,12 @@ function pick(row: Record<string, unknown>, ...aliases: string[]): string | null
     }
   }
   return null;
+}
+
+// Missing column/value means active, so files without the column keep working.
+function parseActive(value: string | null): boolean {
+  if (value === null) return true;
+  return !["no", "n", "false", "0", "inactive"].includes(value.toLowerCase());
 }
 
 async function main() {
@@ -63,7 +71,7 @@ async function main() {
       department: pick(row, "department"),
       gender: pick(row, "gender"),
       lineManager: pick(row, "linemanager", "manager"),
-      isActive: true,
+      isActive: parseActive(pick(row, "active", "isactive", "status")),
     };
 
     const existing = await prisma.employee.findUnique({ where: { empId } });
