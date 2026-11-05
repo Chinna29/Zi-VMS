@@ -171,6 +171,39 @@ model ServerRoomAccess {
   createdAt DateTime @default(now())
 }
 
+// A gift distribution event (e.g. "Diwali 2026", "Anniversary 2026").
+// Created by HR/Admin; all active employees are snapshotted as recipients at
+// creation time. Rows live forever until HR/Admin deletes the gift.
+model Gift {
+  id          String          @id @default(cuid())
+  name        String          // e.g. "Diwali 2026"
+  occasion    String?         // optional note, e.g. "Sweet box + voucher"
+  createdById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  recipients  GiftRecipient[]
+
+  @@index([createdAt])
+}
+
+// One row per employee eligible for a gift — a snapshot of the active employee
+// directory when the gift was created, so history survives later imports,
+// deactivations, or deletions in the directory.
+model GiftRecipient {
+  id          String    @id @default(cuid())
+  giftId      String
+  gift        Gift      @relation(fields: [giftId], references: [id], onDelete: Cascade)
+  empId       String    // staff number at snapshot time
+  name        String
+  department  String?
+  designation String?
+  givenAt     DateTime? // null = not yet received
+  givenByName String?   // display name of the HR/Admin who marked it given
+
+  @@unique([giftId, empId])
+  @@index([giftId, givenAt])
+}
+
 // Key-value store for admin-configurable settings (pools, logo, brand color…).
 model AppSetting {
   key       String   @id

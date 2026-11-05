@@ -36,6 +36,7 @@ export default withAuth(
 export const config = {
   matcher: [
     "/visitors/:path*",
+    "/gifts/:path*",
     "/server-room/:path*",
     "/messages/:path*",
     "/settings/:path*",

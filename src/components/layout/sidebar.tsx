@@ -23,6 +23,7 @@ import {
   Settings,
   DoorOpen,
   Server,
+  Gift,
   LogOut,
 } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/constants";
@@ -51,6 +52,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Settings,
   DoorOpen,
   Server,
+  Gift,
 };
 
 export function Sidebar() {

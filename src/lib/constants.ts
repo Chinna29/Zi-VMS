@@ -8,6 +8,7 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   "/visitors/logins": ["ADMIN", "HR"],
   "/visitors/trends": ["ADMIN", "HR"],
   "/visitors": ["ADMIN", "HR", "VISITOR"],
+  "/gifts": ["ADMIN", "HR"],
   "/server-room/access": ["ADMIN", "ITSUPPORT", "SERVERROOM"],
   "/server-room": ["ADMIN", "ITSUPPORT"],
   "/messages": ["ADMIN", "HR", "ITSUPPORT"],
@@ -23,6 +24,7 @@ export function homeForRole(role: string | null | undefined): string {
 
 export const NAV_ITEMS = [
   { label: "Visitors", href: "/visitors", icon: "ClipboardList", roles: ["ADMIN", "HR", "VISITOR"] },
+  { label: "Gifts", href: "/gifts", icon: "Gift", roles: ["ADMIN", "HR"] },
   { label: "Server Room", href: "/server-room", icon: "Server", roles: ["ADMIN", "ITSUPPORT"] },
   { label: "Server Room Entry", href: "/server-room/access", icon: "DoorOpen", roles: ["ADMIN", "ITSUPPORT", "SERVERROOM"] },
   { label: "Messages", href: "/messages", icon: "Mail", roles: ["ADMIN", "HR", "ITSUPPORT"] },
