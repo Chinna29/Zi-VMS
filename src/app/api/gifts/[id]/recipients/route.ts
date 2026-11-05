@@ -7,10 +7,15 @@ function isHR(role: string) {
   return role === "ADMIN" || role === "HR";
 }
 
+const RECIPIENT_SELECT = {
+  id: true, personType: true, empId: true, name: true, department: true,
+  designation: true, givenAt: true, givenByName: true, noShowAt: true,
+} as const;
+
 /**
- * POST /api/gifts/[id]/recipients — add people from the Other People list to an
- * existing gift. Body: { otherPersonIds: string[] }  (ADMIN/HR only)
- * People whose name is already on the gift are skipped.
+ * POST /api/gifts/[id]/recipients — add a person outside the employee
+ * directory (watchman, maid, …) to this gift only.
+ * Body: { name, role? }  (ADMIN/HR only)
  */
 export async function POST(
   req: NextRequest,
@@ -23,45 +28,45 @@ export async function POST(
   }
 
   const body = await req.json().catch(() => ({}));
-  const ids: string[] = Array.isArray(body.otherPersonIds)
-    ? body.otherPersonIds.filter((x: unknown) => typeof x === "string")
-    : [];
-  if (ids.length === 0) {
-    return NextResponse.json({ error: "otherPersonIds is required" }, { status: 400 });
+  const name = String(body.name || "").trim();
+  const role = String(body.role || "").trim() || null;
+
+  if (!name) {
+    return NextResponse.json({ error: "Name is required" }, { status: 400 });
   }
 
   const gift = await prisma.gift.findUnique({
     where: { id: params.id },
-    include: { recipients: { select: { name: true, personType: true } } },
+    include: { recipients: { select: { name: true } } },
   });
   if (!gift) return NextResponse.json({ error: "Gift not found" }, { status: 404 });
 
-  const people = await prisma.otherPerson.findMany({ where: { id: { in: ids } } });
-  const onGift = new Set(
-    gift.recipients
-      .filter((r) => r.personType === "OTHER")
-      .map((r) => r.name.trim().toLowerCase())
+  const exists = gift.recipients.some(
+    (r) => r.name.trim().toLowerCase() === name.toLowerCase()
   );
-  const toAdd = people.filter((p) => !onGift.has(p.name.trim().toLowerCase()));
-
-  if (toAdd.length > 0) {
-    await prisma.giftRecipient.createMany({
-      data: toAdd.map((p) => ({
-        giftId: params.id,
-        personType: "OTHER",
-        empId: null,
-        name: p.name,
-        designation: p.role,
-      })),
-    });
+  if (exists) {
+    return NextResponse.json(
+      { error: `"${name}" is already on this gift` },
+      { status: 409 }
+    );
   }
 
-  return NextResponse.json({ added: toAdd.length, skipped: people.length - toAdd.length });
+  const recipient = await prisma.giftRecipient.create({
+    data: {
+      giftId: params.id,
+      personType: "OTHER",
+      empId: null,
+      name,
+      designation: role,
+    },
+    select: RECIPIENT_SELECT,
+  });
+  return NextResponse.json(recipient, { status: 201 });
 }
 
 /**
- * PATCH /api/gifts/[id]/recipients — mark a recipient's gift as given / not given.
- * Body: { recipientId, given: boolean }  (ADMIN/HR only)
+ * PATCH /api/gifts/[id]/recipients — set a recipient's status.
+ * Body: { recipientId, status: "given" | "no_show" | "pending" }  (ADMIN/HR only)
  */
 export async function PATCH(
   req: NextRequest,
@@ -75,22 +80,28 @@ export async function PATCH(
 
   const body = await req.json().catch(() => ({}));
   const recipientId = String(body.recipientId || "");
-  const given = Boolean(body.given);
+  const status = String(body.status || "");
 
   if (!recipientId) {
     return NextResponse.json({ error: "recipientId is required" }, { status: 400 });
   }
+  if (!["given", "no_show", "pending"].includes(status)) {
+    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  }
+
+  const markerName =
+    (session.user as any).name || (session.user as any).email || null;
+  const data =
+    status === "given"
+      ? { givenAt: new Date(), givenByName: markerName, noShowAt: null }
+      : status === "no_show"
+        ? { givenAt: null, givenByName: null, noShowAt: new Date() }
+        : { givenAt: null, givenByName: null, noShowAt: null };
 
   // giftId in the WHERE clause so a recipient can only be updated via its own gift.
   const { count } = await prisma.giftRecipient.updateMany({
     where: { id: recipientId, giftId: params.id },
-    data: given
-      ? {
-          givenAt: new Date(),
-          givenByName:
-            (session.user as any).name || (session.user as any).email || null,
-        }
-      : { givenAt: null, givenByName: null },
+    data,
   });
 
   if (count === 0) {
@@ -99,10 +110,7 @@ export async function PATCH(
 
   const recipient = await prisma.giftRecipient.findUnique({
     where: { id: recipientId },
-    select: {
-      id: true, personType: true, empId: true, name: true, department: true,
-      designation: true, givenAt: true, givenByName: true,
-    },
+    select: RECIPIENT_SELECT,
   });
   return NextResponse.json(recipient);
 }

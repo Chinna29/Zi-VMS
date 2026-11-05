@@ -23,6 +23,7 @@ interface GiftRow {
   createdAt: string;
   total: number;
   given: number;
+  noShow: number;
 }
 
 function fmtDate(value: string) {
@@ -154,8 +155,10 @@ export function GiftsManager() {
                 </TableCell></TableRow>
               ) : (
                 gifts.map((g) => {
-                  const pct = g.total > 0 ? Math.round((g.given / g.total) * 100) : 0;
-                  const complete = g.total > 0 && g.given === g.total;
+                  // No-shows are excluded from the expected count.
+                  const expected = g.total - g.noShow;
+                  const pct = expected > 0 ? Math.round((g.given / expected) * 100) : 0;
+                  const complete = g.total > 0 && g.given + g.noShow === g.total;
                   return (
                     <TableRow key={g.id}>
                       <TableCell>
@@ -178,7 +181,8 @@ export function GiftsManager() {
                             />
                           </div>
                           <span className="whitespace-nowrap text-xs text-muted-foreground">
-                            {g.given} / {g.total}
+                            {g.given} / {expected}
+                            {g.noShow > 0 && <span className="ml-1 text-slate-400">· {g.noShow} no show</span>}
                           </span>
                         </div>
                       </TableCell>
