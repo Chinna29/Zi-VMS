@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { GiftsManager } from "./gifts-manager";
+import { OtherPeopleManager } from "./other-people-manager";
 import { CompanyWatermark } from "@/components/visitors/company-watermark";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export default async function GiftsPage() {
       </div>
 
       <GiftsManager />
+
+      <OtherPeopleManager />
     </div>
   );
 }

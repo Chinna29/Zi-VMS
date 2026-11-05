@@ -193,15 +193,27 @@ model GiftRecipient {
   id          String    @id @default(cuid())
   giftId      String
   gift        Gift      @relation(fields: [giftId], references: [id], onDelete: Cascade)
-  empId       String    // staff number at snapshot time
+  personType  String    @default("EMPLOYEE") // EMPLOYEE | OTHER (non-directory)
+  empId       String?   // staff number at snapshot time (null for OTHER people)
   name        String
   department  String?
-  designation String?
+  designation String?   // role for OTHER people (e.g. "Watchman")
   givenAt     DateTime? // null = not yet received
   givenByName String?   // display name of the HR/Admin who marked it given
 
   @@unique([giftId, empId])
   @@index([giftId, givenAt])
+}
+
+// Non-directory people who also receive gifts (watchman, maid, security…).
+// Active people are snapshotted into every new gift alongside employees.
+model OtherPerson {
+  id        String   @id @default(cuid())
+  name      String
+  role      String?  // e.g. "Watchman", "Housekeeping"
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // Key-value store for admin-configurable settings (pools, logo, brand color…).

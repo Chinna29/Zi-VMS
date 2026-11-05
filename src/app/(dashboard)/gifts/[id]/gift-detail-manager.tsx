@@ -1,26 +1,38 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger,
+} from "@/components/ui/dialog";
+import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  Loader2, Search, Users, CheckCircle2, Clock, Percent, Check, Undo2,
+  Loader2, Search, Users, CheckCircle2, Clock, Percent, Check, Undo2, UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 
 interface Recipient {
   id: string;
-  empId: string;
+  personType: string;
+  empId: string | null;
   name: string;
   department: string | null;
   designation: string | null;
   givenAt: string | null;
   givenByName: string | null;
+}
+
+interface OtherPerson {
+  id: string;
+  name: string;
+  role: string | null;
+  isActive: boolean;
 }
 
 type Filter = "all" | "given" | "pending";
@@ -38,6 +50,11 @@ export function GiftDetailManager({ giftId }: { giftId: string }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [addOpen, setAddOpen] = useState(false);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+  const [people, setPeople] = useState<OtherPerson[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [adding, setAdding] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -73,6 +90,55 @@ export function GiftDetailManager({ giftId }: { giftId: string }) {
     }
   }
 
+  async function openAddDialog(open: boolean) {
+    setAddOpen(open);
+    if (!open) return;
+    setSelected(new Set());
+    setPeopleLoading(true);
+    try {
+      const res = await fetch("/api/other-people");
+      if (res.ok) setPeople(await res.json());
+    } finally {
+      setPeopleLoading(false);
+    }
+  }
+
+  async function addSelected() {
+    if (selected.size === 0) {
+      toast.error("Select at least one person");
+      return;
+    }
+    setAdding(true);
+    try {
+      const res = await fetch(`/api/gifts/${giftId}/recipients`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otherPersonIds: [...selected] }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to add people");
+      toast.success(`${data.added} added${data.skipped ? `, ${data.skipped} already on this gift` : ""}`);
+      setAddOpen(false);
+      load();
+    } catch (e: any) {
+      toast.error(e.message || "Something went wrong");
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  // People from the list who are not already on this gift (matched by name).
+  const onGiftNames = useMemo(
+    () =>
+      new Set(
+        recipients
+          .filter((r) => r.personType === "OTHER")
+          .map((r) => r.name.trim().toLowerCase())
+      ),
+    [recipients]
+  );
+  const addable = people.filter((p) => !onGiftNames.has(p.name.trim().toLowerCase()));
+
   const given = recipients.filter((r) => r.givenAt).length;
   const total = recipients.length;
   const pending = total - given;
@@ -86,8 +152,9 @@ export function GiftDetailManager({ giftId }: { giftId: string }) {
       if (!q) return true;
       return (
         r.name.toLowerCase().includes(q) ||
-        r.empId.toLowerCase().includes(q) ||
-        (r.department ?? "").toLowerCase().includes(q)
+        (r.empId ?? "").toLowerCase().includes(q) ||
+        (r.department ?? "").toLowerCase().includes(q) ||
+        (r.designation ?? "").toLowerCase().includes(q)
       );
     });
   }, [recipients, query, filter]);
@@ -156,14 +223,76 @@ export function GiftDetailManager({ giftId }: { giftId: string }) {
             </button>
           ))}
         </div>
-        <div className="relative sm:w-72">
-          <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search name, emp no, department…"
-            className="pl-8"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative sm:w-72">
+            <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search name, emp no, department…"
+              className="pl-8"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <Dialog open={addOpen} onOpenChange={openAddDialog}>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <UserPlus className="mr-1.5 size-4" /> Add People
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add People to this Gift</DialogTitle>
+                <DialogDescription>
+                  Pick from the Other People list (watchman, maid, …). Manage the
+                  list on the <Link href="/gifts" className="underline">Gifts page</Link>.
+                </DialogDescription>
+              </DialogHeader>
+              {peopleLoading ? (
+                <div className="py-8 text-center text-muted-foreground">
+                  <Loader2 className="mx-auto size-5 animate-spin" />
+                </div>
+              ) : addable.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  {people.length === 0
+                    ? "The Other People list is empty — add people on the Gifts page first."
+                    : "Everyone on the list is already on this gift."}
+                </p>
+              ) : (
+                <div className="max-h-64 space-y-1 overflow-y-auto">
+                  {addable.map((p) => (
+                    <label
+                      key={p.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-muted/50"
+                    >
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-cyan-600"
+                        checked={selected.has(p.id)}
+                        onChange={(e) => {
+                          setSelected((prev) => {
+                            const next = new Set(prev);
+                            if (e.target.checked) next.add(p.id);
+                            else next.delete(p.id);
+                            return next;
+                          });
+                        }}
+                      />
+                      <span className="flex-1 text-sm font-medium">{p.name}</span>
+                      <span className="text-xs text-muted-foreground">{p.role || "—"}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+                <Button onClick={addSelected} disabled={adding || addable.length === 0}>
+                  {adding
+                    ? <><Loader2 className="mr-1.5 size-4 animate-spin" /> Adding…</>
+                    : `Add ${selected.size > 0 ? selected.size : ""} ${selected.size === 1 ? "Person" : "People"}`}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
@@ -193,7 +322,11 @@ export function GiftDetailManager({ giftId }: { giftId: string }) {
               ) : (
                 visible.map((r) => (
                   <TableRow key={r.id} className={r.givenAt ? "bg-green-50/40" : undefined}>
-                    <TableCell className="whitespace-nowrap text-sm font-medium">{r.empId}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm font-medium">
+                      {r.empId ?? (
+                        <Badge variant="outline" className="border-violet-200 bg-violet-50 text-violet-700">Other</Badge>
+                      )}
+                    </TableCell>
                     <TableCell className="font-medium">{r.name}</TableCell>
                     <TableCell className="text-sm">{r.department || "—"}</TableCell>
                     <TableCell className="text-sm">{r.designation || "—"}</TableCell>

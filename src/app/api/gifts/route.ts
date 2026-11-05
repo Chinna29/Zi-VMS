@@ -60,15 +60,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Gift name is required" }, { status: 400 });
   }
 
-  const employees = await prisma.employee.findMany({
-    where: { isActive: true },
-    select: { empId: true, name: true, department: true, designation: true },
-    orderBy: { name: "asc" },
-  });
+  const [employees, otherPeople] = await Promise.all([
+    prisma.employee.findMany({
+      where: { isActive: true },
+      select: { empId: true, name: true, department: true, designation: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.otherPerson.findMany({
+      where: { isActive: true },
+      select: { name: true, role: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
-  if (employees.length === 0) {
+  if (employees.length === 0 && otherPeople.length === 0) {
     return NextResponse.json(
-      { error: "No active employees in the directory — import employees first" },
+      { error: "No active employees or other people — import employees or add people first" },
       { status: 400 }
     );
   }
@@ -80,12 +87,21 @@ export async function POST(req: NextRequest) {
       createdById: (session.user as any).id || null,
       recipients: {
         createMany: {
-          data: employees.map((e) => ({
-            empId: e.empId,
-            name: e.name,
-            department: e.department,
-            designation: e.designation,
-          })),
+          data: [
+            ...employees.map((e) => ({
+              personType: "EMPLOYEE",
+              empId: e.empId,
+              name: e.name,
+              department: e.department,
+              designation: e.designation,
+            })),
+            ...otherPeople.map((p) => ({
+              personType: "OTHER",
+              empId: null,
+              name: p.name,
+              designation: p.role,
+            })),
+          ],
         },
       },
     },

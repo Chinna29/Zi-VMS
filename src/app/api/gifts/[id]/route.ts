@@ -24,7 +24,7 @@ export async function GET(
       recipients: {
         orderBy: { name: "asc" },
         select: {
-          id: true, empId: true, name: true, department: true,
+          id: true, personType: true, empId: true, name: true, department: true,
           designation: true, givenAt: true, givenByName: true,
         },
       },
