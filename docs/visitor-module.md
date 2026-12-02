@@ -60,8 +60,8 @@ with PDF/Excel export. This document covers the module end to end and doubles as
 4. Required fields: name, phone, **whom to meet**, purpose (dropdown: Meeting, Official,
    Personal, Interview, Service Technician, Other → free-text reason). Optional: email, address.
 5. **Electronic devices**: red **No** / green **Yes** toggle; Yes requires listing the items.
-6. **Mandatory captures**: webcam photo, govt ID photo (rear camera via
-   `facingMode: "environment"`, falls back to any camera), signature pad.
+6. **Mandatory captures**: webcam photo, govt ID photo (front camera, same as the
+   visitor photo; falls back to any camera), signature pad.
    Enforced client-side and again in the API.
 7. Submit → per-day serial number assigned; success toast shows the serial and card number.
 
