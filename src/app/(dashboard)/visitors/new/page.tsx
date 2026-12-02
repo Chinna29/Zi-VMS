@@ -493,13 +493,12 @@ export default function NewVisitorPage() {
           {entryType === "VISITOR" && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Govt ID (Rear Camera) *</CardTitle>
+                <CardTitle className="text-base">Govt ID (Front Camera) *</CardTitle>
               </CardHeader>
               <CardContent>
                 <WebcamCapture
                   value={govtIdPhoto}
                   onCapture={setGovtIdPhoto}
-                  facingMode="environment"
                   captureLabel="Captured govt ID"
                 />
               </CardContent>
